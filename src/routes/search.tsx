@@ -88,6 +88,7 @@ function SearchPage() {
               <AbilityCard
                 ability={r.ability}
                 kind={r.kind}
+                heading="h2"
                 badges={
                   <>
                     <Link
