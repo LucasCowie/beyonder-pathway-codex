@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Front end only: no server functions, database, auth or secrets. Why: the PRD forbids any back end.
+- Routing uses TanStack Router file routes (the template's fixed router), not React Router. Why: the stack cannot swap routers.
+- All content is read through `src/lib/codex.ts` from the bundled `src/data/codex-data.json`; never fetch content at runtime. Why: single offline source, instant search.
+- Fonts are self-hosted files in `public/fonts` with @font-face rules in `src/styles.css`, not a font CDN or CSS package. Why: no third-party requests, and package CSS imports broke font URLs.
