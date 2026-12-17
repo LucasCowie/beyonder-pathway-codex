@@ -1,13 +1,17 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { MIN_QUERY_LENGTH } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 export function SearchBox({ id, size = "sm" }: { id: string; size?: "sm" | "lg" }) {
   const navigate = useNavigate();
-  const [value, setValue] = useState("");
+  // On the results page the box shows the text that was searched for.
+  const current = useSearch({ strict: false, select: (search) => search.q }) ?? "";
+  const [value, setValue] = useState(current);
+  useEffect(() => setValue(current), [current]);
 
   return (
     <form
@@ -18,7 +22,8 @@ export function SearchBox({ id, size = "sm" }: { id: string; size?: "sm" | "lg" 
       onSubmit={(e) => {
         e.preventDefault();
         const q = value.trim();
-        void navigate({ to: "/search", search: q ? { q } : {} });
+        if (q.length < MIN_QUERY_LENGTH) return;
+        void navigate({ to: "/search", search: { q } });
       }}
     >
       <label htmlFor={id} className="sr-only">
@@ -39,6 +44,8 @@ export function SearchBox({ id, size = "sm" }: { id: string; size?: "sm" | "lg" 
         onChange={(e) => setValue(e.target.value)}
         placeholder="Search abilities"
         autoComplete="off"
+        required
+        minLength={MIN_QUERY_LENGTH}
         className={cn(
           "bg-background focus-visible:ring-2",
           size === "lg" ? "h-14 pl-12 text-lg md:text-lg" : "h-10 pl-9",

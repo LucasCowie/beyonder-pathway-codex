@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { SearchBox } from "@/components/search-box";
 import { countEntries, pathways, pathwaySlug } from "@/lib/codex";
+import { useProgress } from "@/lib/progress";
 
 const description =
   "A free, unofficial companion for LOTMCraft: look up any ability, see what each Sequence unlocks and browse all pathways.";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const progress = useProgress();
   return (
     <div>
       <section className="mx-auto max-w-2xl py-4 text-center sm:py-10">
@@ -48,6 +50,7 @@ function Index() {
         <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {pathways.map((p) => {
             const { abilities, passives } = countEntries(p);
+            const tracked = progress[p.name];
             return (
               <li key={p.name}>
                 <Link
@@ -68,11 +71,18 @@ function Index() {
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-auto pt-4 text-sm text-muted-foreground">
-                    {abilities + passives === 0
-                      ? "Not documented yet"
-                      : `${abilities} abilities, ${passives} passives`}
-                  </p>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-4">
+                    <p className="text-sm text-muted-foreground">
+                      {abilities + passives === 0
+                        ? "Not documented yet"
+                        : `${abilities} abilities, ${passives} passives`}
+                    </p>
+                    {tracked !== undefined ? (
+                      <p className="rounded-sm border border-primary/60 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        Sequence {tracked}
+                      </p>
+                    ) : null}
+                  </div>
                 </Link>
               </li>
             );

@@ -1,9 +1,21 @@
+import type { ReactNode } from "react";
+
 import type { Ability } from "@/lib/codex";
 import { cn } from "@/lib/utils";
 
-export function AbilityCard({ ability, kind }: { ability: Ability; kind: "ability" | "passive" }) {
+export function AbilityCard({
+  ability,
+  kind,
+  badges,
+}: {
+  ability: Ability;
+  kind: "ability" | "passive";
+  /** Shown above the name, e.g. pathway and Sequence links in search results. */
+  badges?: ReactNode;
+}) {
   return (
     <article className="rounded-md border border-border bg-card p-4">
+      {badges ? <div className="mb-3 flex flex-wrap gap-1.5">{badges}</div> : null}
       <div className="flex items-start justify-between gap-3">
         <h4 className="min-w-0 font-serif text-xl font-semibold leading-snug text-primary [overflow-wrap:anywhere]">
           {ability.name}

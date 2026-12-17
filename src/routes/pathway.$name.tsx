@@ -14,6 +14,8 @@ import {
   type Pathway,
   type Sequence,
 } from "@/lib/codex";
+import { countUnlocked, isReached, setProgress, useProgress } from "@/lib/progress";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/pathway/$name")({
   // Only the name crosses the wire; the page reads the bundled data itself.
@@ -93,6 +95,8 @@ function PathwayPage() {
   const pathway = findPathway(name);
   if (!pathway) return null;
   const sequences = orderedSequences(pathway);
+  const current = useProgress()[pathway.name];
+  const unlocked = current === undefined ? undefined : countUnlocked(pathway, current);
 
   return (
     <article>
@@ -122,6 +126,43 @@ function PathwayPage() {
         </ul>
       </header>
 
+      <div
+        data-testid="my-progress"
+        className="mt-6 rounded-md border border-border bg-card p-4 sm:flex sm:items-center sm:gap-4"
+      >
+        <label htmlFor="my-progress" className="block shrink-0 font-serif text-xl font-semibold">
+          My progress
+        </label>
+        <select
+          id="my-progress"
+          value={current === undefined ? "" : String(current)}
+          onChange={(e) =>
+            setProgress(pathway.name, e.target.value === "" ? null : Number(e.target.value))
+          }
+          className="mt-2 h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base text-foreground sm:mt-0 sm:w-auto sm:max-w-xs"
+        >
+          <option value="">Not on this pathway</option>
+          {sequences.map((s) => (
+            <option key={s.n} value={s.n}>
+              Sequence {s.n}: {s.name}
+            </option>
+          ))}
+        </select>
+        <p className="mt-3 text-sm text-muted-foreground sm:mt-0" aria-live="polite">
+          {unlocked ? (
+            <>
+              Unlocked:{" "}
+              <span className="font-medium text-foreground">
+                {unlocked.abilities} {unlocked.abilities === 1 ? "ability" : "abilities"},{" "}
+                {unlocked.passives} {unlocked.passives === 1 ? "passive" : "passives"}
+              </span>
+            </>
+          ) : (
+            "Pick your Sequence to see what you have unlocked."
+          )}
+        </p>
+      </div>
+
       <nav
         aria-label="Jump to Sequence"
         className="sticky top-0 z-10 -mx-4 mt-6 border-y border-border bg-background px-4 py-2 lg:mx-0 lg:px-0"
@@ -143,24 +184,47 @@ function PathwayPage() {
 
       <div className="mt-8 space-y-12">
         {sequences.map((s) => (
-          <SequenceSection key={s.n} pathway={pathway} sequence={s} />
+          <SequenceSection
+            key={s.n}
+            pathway={pathway}
+            sequence={s}
+            reached={isReached(s.n, current)}
+          />
         ))}
       </div>
     </article>
   );
 }
 
-function SequenceSection({ pathway, sequence }: { pathway: Pathway; sequence: Sequence }) {
+function SequenceSection({
+  pathway,
+  sequence,
+  reached,
+}: {
+  pathway: Pathway;
+  sequence: Sequence;
+  reached: boolean;
+}) {
   const spirituality = spiritualityFor(pathway, sequence.n);
   const empty = sequence.passives.length === 0 && sequence.abilities.length === 0;
   const headingId = `seq-${sequence.n}-heading`;
 
   return (
-    <section id={`seq-${sequence.n}`} aria-labelledby={headingId} className="scroll-mt-16">
+    <section
+      id={`seq-${sequence.n}`}
+      aria-labelledby={headingId}
+      data-reached={reached}
+      className={cn(
+        "scroll-mt-16 transition-opacity",
+        // Dimmed until reached; full strength again while read or focused.
+        !reached && "opacity-50 focus-within:opacity-100 hover:opacity-100",
+      )}
+    >
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
         <h2 id={headingId} className="min-w-0">
           <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Sequence {sequence.n}
+            {reached ? null : " (not reached yet)"}
           </span>
           <span className="mt-0.5 block font-serif text-3xl font-semibold text-foreground">
             {sequence.name}
